@@ -1,4 +1,5 @@
 import type { FormDetail, Job } from '@/src/api/types';
+import { listFormView } from '@/src/media/limits';
 import { getLocal, removeLocal, setLocal } from '@/src/storage/local';
 import { formMatchesFilter, jobMatchesFilter } from './filters';
 import { cacheKeys, FORM_FILTERS, JOB_FILTERS } from './keys';
@@ -26,12 +27,13 @@ async function replaceInList<T extends { id: number }>(
   key: string,
   entity: T,
   belongs: (item: T) => boolean,
+  forList: (item: T) => T = (item) => item,
 ) {
   const list = await readCache<T[]>(key);
   if (!list) return;
 
-  const next = list.filter((item) => item.id !== entity.id);
-  if (belongs(entity)) next.push(entity);
+  const next = list.filter((item) => item.id !== entity.id).map(forList);
+  if (belongs(entity)) next.push(forList(entity));
   await writeCache(key, next);
 }
 
@@ -56,10 +58,14 @@ export async function cacheFormDetail(form: FormDetail): Promise<void> {
 
 export async function cacheForm(form: FormDetail): Promise<void> {
   await cacheFormDetail(form);
+  const listView = listFormView(form);
   await Promise.all(
     FORM_FILTERS.map((filter) =>
-      replaceInList(cacheKeys.forms(filter), form, (item) =>
-        formMatchesFilter(item, filter),
+      replaceInList(
+        cacheKeys.forms(filter),
+        listView,
+        (item) => formMatchesFilter(item, filter),
+        listFormView,
       ),
     ),
   );

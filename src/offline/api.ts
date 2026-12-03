@@ -17,7 +17,7 @@ import {
   writeCache,
 } from '@/src/offline/cache';
 import { cacheKeys } from '@/src/offline/keys';
-import { MAX_FORM_PHOTOS, storedFormPhoto } from '@/src/media/limits';
+import { listFormView, MAX_FORM_PHOTOS, storedFormPhoto } from '@/src/media/limits';
 import { deleteBlob, saveBlob } from './blobs';
 import { isNetworkError, storageFullError } from './errors';
 import { isOnline } from '@/src/offline/network';
@@ -194,7 +194,7 @@ export const offlineApi = {
 
     try {
       const forms = await rawApi.listForms(filter);
-      await writeCache(cacheKeys.forms(filter), forms);
+      await writeCache(cacheKeys.forms(filter), forms.map(listFormView));
       await Promise.all(forms.map((form) => cacheFormDetail(form)));
       return forms;
     } catch (error) {
