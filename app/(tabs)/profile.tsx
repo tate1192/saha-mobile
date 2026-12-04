@@ -20,7 +20,11 @@ export default function ProfileScreen() {
   const tenant = useAuthStore((state) => state.tenant);
   const capabilities = useAuthStore((state) => state.capabilities);
   const logout = useAuthStore((state) => state.logout);
+  const token = useAuthStore((state) => state.token);
   const queryClient = useQueryClient();
+
+  /** Real Odoo sessions carry an `odoo-...` token; mock logins stay demo. */
+  const isOdooSession = token?.startsWith('odoo-') ?? false;
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const initials = (user?.name ?? 'S')
@@ -46,8 +50,18 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>Hesap</Text>
-          <Text style={styles.title}>Profil</Text>
+          <View style={styles.headerText}>
+            <Text style={styles.eyebrow}>Hesap</Text>
+            <Text style={styles.title}>Profil</Text>
+          </View>
+          <Pressable
+            onPress={confirmLogout}
+            accessibilityRole="button"
+            accessibilityLabel="Çıkış yap"
+            hitSlop={10}
+            style={({ pressed }) => [styles.headerAction, pressed ? styles.headerActionPressed : null]}>
+            <Text style={styles.headerActionText}>Çıkış</Text>
+          </Pressable>
         </View>
 
         <Card style={styles.profileCard}>
@@ -59,7 +73,10 @@ export default function ProfileScreen() {
             <Text style={styles.email}>{user?.email ?? '—'}</Text>
             <View style={styles.badgeRow}>
               <Badge label={tenant?.name ?? 'Tenant'} variant="primary" />
-              <Badge label="Mock API" variant="warning" />
+              <Badge
+                label={isOdooSession ? 'Odoo oturumu' : 'Demo oturum'}
+                variant={isOdooSession ? 'success' : 'warning'}
+              />
             </View>
           </View>
         </Card>
@@ -105,11 +122,11 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>API</Text>
-            <Text style={styles.kvValue}>v1 · mock</Text>
+            <Text style={styles.kvValue}>{isOdooSession ? 'v1 · Odoo' : 'v1 · demo'}</Text>
           </View>
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>Senkron</Text>
-            <Text style={styles.kvValue}>Çevrimiçi (demo)</Text>
+            <Text style={styles.kvValue}>Çevrimiçi</Text>
           </View>
         </Card>
 
@@ -152,8 +169,8 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.note}>
-          Bu sürüm mock API ile çalışır. Gerçek Odoo bağlantısı
-          `field_operation_mobile` modülü hazır olduğunda açılacak.
+          Giriş gerçek Odoo oturumu ile açılır; iş/form verisi
+          `field_operation_mobile` modülü hazır olunca gelecek.
         </Text>
       </ScrollView>
     </Screen>
@@ -167,8 +184,30 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.md,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs,
+  },
+  headerText: {
+    flexShrink: 1,
+  },
+  headerAction: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.dangerText,
+    backgroundColor: colors.dangerSoft,
+  },
+  headerActionPressed: {
+    opacity: 0.7,
+  },
+  headerActionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.dangerText,
   },
   eyebrow: {
     fontSize: 11,
