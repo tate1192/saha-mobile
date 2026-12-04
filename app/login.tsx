@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/src/api/client';
 import { authenticate, listDatabases as fetchDatabases } from '@/src/api/odoo';
+import { normalizeServerUrl } from '@/src/utils/url';
 import { Button } from '@/src/components/Button';
 import { Field, Input } from '@/src/components/Field';
 import { useAuthStore } from '@/src/auth/store';
@@ -51,11 +52,12 @@ export default function LoginScreen() {
 
   async function loadDatabases() {
     setError(null);
-    const value = serverUrl.trim();
+    const value = normalizeServerUrl(serverUrl);
     if (!value) {
       setError('Sunucu adresi zorunlu.');
       return;
     }
+    setServerUrl(value);
 
     setDbLoading(true);
     try {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiBase, authenticate, listDatabases, normalizeServerUrl } from './odoo';
+import { apiBase, authenticate, listDatabases } from './odoo';
 
 const fetchMock = vi.fn();
 
@@ -21,15 +21,6 @@ afterEach(() => {
 function jsonResponse(payload: unknown, ok = true, status = 200) {
   return { ok, status, json: async () => payload };
 }
-
-describe('normalizeServerUrl', () => {
-  it('adds a missing scheme and trims trailing slashes', () => {
-    expect(normalizeServerUrl('truncservis.com')).toBe('https://truncservis.com');
-    expect(normalizeServerUrl(' https://truncservis.com/ ')).toBe('https://truncservis.com');
-    expect(normalizeServerUrl('http://10.0.0.5:8069/')).toBe('http://10.0.0.5:8069');
-    expect(normalizeServerUrl('   ')).toBe('');
-  });
-});
 
 describe('apiBase', () => {
   it('uses the typed server directly outside the browser', () => {

@@ -1,3 +1,4 @@
+import { normalizeServerUrl } from '@/src/utils/url';
 import type { Capability, Session } from './types';
 
 /**
@@ -37,13 +38,6 @@ interface AuthenticateResult {
   name?: string;
   username?: string;
   db?: string;
-}
-
-/** `truncservis.com` -> `https://truncservis.com` (typing the scheme is optional). */
-export function normalizeServerUrl(value: string): string {
-  const trimmed = value.trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
 /**
