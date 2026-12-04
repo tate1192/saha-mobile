@@ -48,8 +48,15 @@ interface AuthenticateResult {
 export function apiBase(serverUrl: string): string {
   const proxied = process.env.EXPO_PUBLIC_ODOO_PROXY === 'true';
   const browser = typeof window !== 'undefined' && typeof window.location !== 'undefined';
-  if (proxied && browser) return '/odoo';
-  return normalizeServerUrl(serverUrl);
+  const target = normalizeServerUrl(serverUrl);
+  if (proxied && browser) {
+    // Proxy path carries the target host so the typed server actually decides
+    // where the request lands: /api/odoo/<host>/web/session/authenticate.
+    // nginx only forwards allowlisted hosts (see the /api/odoo/ block).
+    const host = target.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+    return host ? `/api/odoo/${host}` : '/odoo';
+  }
+  return target;
 }
 
 function friendlyError(error: JsonRpcError): string {
@@ -90,9 +97,22 @@ async function rpc<T>(serverUrl: string, path: string, params: unknown): Promise
   return payload.result as T;
 }
 
-/** Real database list from `/web/database/list` (requires `list_db = True`). */
+/**
+ * Real database list from `/web/database/list` (requires `list_db = True`).
+ * Production servers usually disable it, so a refusal here is expected and the
+ * caller must let the user type the database name instead of blocking.
+ */
 export async function listDatabases(serverUrl: string): Promise<string[]> {
-  const result = await rpc<unknown>(serverUrl, '/web/database/list', {});
+  let result: unknown;
+  try {
+    result = await rpc<unknown>(serverUrl, '/web/database/list', {});
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : '';
+    if (/şifre hatalı|Access Denied/i.test(message)) {
+      throw new Error('Sunucuda veritabanı listesi kapalı; adı elle yazabilirsin.');
+    }
+    throw caught;
+  }
   if (!Array.isArray(result)) return [];
   return result.filter((name): name is string => typeof name === 'string');
 }
