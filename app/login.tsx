@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/src/api/client';
+import { authenticate, listDatabases as fetchDatabases } from '@/src/api/odoo';
 import { Button } from '@/src/components/Button';
 import { Field, Input } from '@/src/components/Field';
 import { useAuthStore } from '@/src/auth/store';
@@ -30,6 +31,7 @@ const DEMO_PASSWORD = 'demo';
 export default function LoginScreen() {
   const token = useAuthStore((state) => state.token);
   const login = useAuthStore((state) => state.login);
+  const adopt = useAuthStore((state) => state.adopt);
   const { colors, isDark } = useTheme();
   const styles = isDark ? darkStyles : lightStyles;
 
@@ -57,9 +59,9 @@ export default function LoginScreen() {
 
     setDbLoading(true);
     try {
-      const list = await api.listDatabases(value);
+      const list = await fetchDatabases(value);
       setDatabases(list);
-      if (!database && list.length > 0) setDatabase(list[0]);
+      if (list.length > 0 && !list.includes(database)) setDatabase(list[0]);
       setStep('database');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Sunucuya bağlanılamadı.');
@@ -81,13 +83,8 @@ export default function LoginScreen() {
     setError(null);
     setLoading(true);
     try {
-      await login({
-        serverUrl,
-        database,
-        email,
-        password,
-        deviceName: 'Demo cihaz',
-      });
+      const session = await authenticate({ serverUrl, database, email, password });
+      await adopt(session);
       router.replace('/(tabs)/jobs');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Giriş yapılamadı.');
@@ -316,7 +313,8 @@ export default function LoginScreen() {
             ) : null}
 
             <Text style={styles.note}>
-              Mock API · gerçek Odoo bağlantısı `field_operation_mobile` ile açılacak.
+              Giriş gerçek Odoo oturumu ile açılır · iş/form verisi `field_operation_mobile`
+              modülü hazır olunca gelecek.
             </Text>
           </View>
         </ScrollView>

@@ -13,10 +13,36 @@ interface AuthState {
   hydrated: boolean;
   hydrate: () => Promise<void>;
   login: (input: LoginInput) => Promise<void>;
+  adopt: (session: Session) => Promise<void>;
   logout: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set, get) => {
+  /** Persists a session built outside the mock API (real Odoo login). */
+  async function adoptSession(session: Session): Promise<void> {
+    const nextScope = { tenant: session.tenant.code, user: session.user.id };
+    const previousScope = getOfflineScope();
+
+    if (
+      previousScope &&
+      (previousScope.tenant !== nextScope.tenant ||
+        previousScope.user !== nextScope.user)
+    ) {
+      await clearOfflineData(previousScope);
+    }
+
+    setOfflineScope(nextScope);
+    await saveSession(JSON.stringify(session));
+    set({
+      token: session.token,
+      user: session.user,
+      tenant: session.tenant,
+      capabilities: session.capabilities,
+      hydrated: true,
+    });
+  }
+
+  return {
   token: null,
   user: null,
   tenant: null,
@@ -63,28 +89,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   login: async (input) => {
-    const session = await api.login(input);
-    const nextScope = { tenant: session.tenant.code, user: session.user.id };
-    const previousScope = getOfflineScope();
-
-    if (
-      previousScope &&
-      (previousScope.tenant !== nextScope.tenant ||
-        previousScope.user !== nextScope.user)
-    ) {
-      await clearOfflineData(previousScope);
-    }
-
-    setOfflineScope(nextScope);
-    await saveSession(JSON.stringify(session));
-    set({
-      token: session.token,
-      user: session.user,
-      tenant: session.tenant,
-      capabilities: session.capabilities,
-      hydrated: true,
-    });
+    await adoptSession(await api.login(input));
   },
+
+  adopt: adoptSession,
 
   logout: async () => {
     const scope = getOfflineScope();
@@ -106,7 +114,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     }
   },
-}));
+  };
+});
 
 export function useCapability(capability: Capability): boolean {
   return useAuthStore((state) => state.capabilities.includes(capability));

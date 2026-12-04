@@ -50,11 +50,22 @@ src/
 ### Tenant onboarding
 
 1. Kullanıcı uygulamayı açar.
-2. **Sunucu adresi** girilir (`https://...`).
+2. **Sunucu adresi** girilir (`https://...`; şema yazılmazsa `https://` eklenir).
 3. **Veritabanı** seçilir/listelenir; liste kapalıysa elle girilir.
 4. **Kullanıcı adı + şifre** ile giriş yapılır.
 5. Login → token; `bootstrap` ile yetenekler ve marka bilgisi gelir.
 6. Local SQLite tenant başına ayrı dosyada açılır.
+
+Adım 3 ve 4 gerçek Odoo'ya gider: `src/api/odoo.ts` sırasıyla
+`POST /web/database/list` ve `POST /web/session/authenticate` çağırır
+(`list_db = True` gerekir). İş/form verisi hâlâ mock API'den gelir; gerçek veri
+`field_operation_mobile` modülüyle açılacak.
+
+Web build'i Odoo'ya doğrudan gidemez (Odoo CORS başlığı göndermiyor). Bu yüzden
+`mobil.truncservis.com` üzerinde `/odoo/` yolu `https://truncservis.com/`
+adresine proxy'lenir ve build `EXPO_PUBLIC_ODOO_PROXY=true` ile alınır; uygulama
+aynı origin'deki `/odoo` tabanını kullanır. Native build doğrudan girilen URL'ye
+gider.
 
 Alternatif: QR/tenant kodu ile URL ve DB otomatik çözülebilir.
 
