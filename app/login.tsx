@@ -45,6 +45,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [dbLoading, setDbLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (token) {
     return <Redirect href="/(tabs)/jobs" />;
@@ -60,15 +61,19 @@ export default function LoginScreen() {
     setServerUrl(value);
 
     setDbLoading(true);
+    setNotice(null);
     try {
       const list = await fetchDatabases(value);
       setDatabases(list);
       if (list.length > 0 && !list.includes(database)) setDatabase(list[0]);
-      setStep('database');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Sunucuya bağlanılamadı.');
+      // Listing is disabled on most production servers; the user types the
+      // database name by hand instead of being stuck on this step.
+      setDatabases([]);
+      setNotice(caught instanceof Error ? caught.message : 'Veritabanı listesi alınamadı.');
     } finally {
       setDbLoading(false);
+      setStep('database');
     }
   }
 
@@ -191,6 +196,8 @@ export default function LoginScreen() {
                 <Text style={styles.subtitle}>
                   {serverUrl.replace(/^https?:\/\//, '')} üzerindeki veritabanı.
                 </Text>
+
+                {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
                 {databases.length > 0 ? (
                   <View style={styles.databaseList}>
@@ -467,6 +474,16 @@ const createStyles = (colors: AppColors) =>
     helper: {
       fontSize: 12,
       color: colors.muted,
+    },
+    notice: {
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.text,
+      backgroundColor: colors.surfaceAlt,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+      borderRadius: radius.md,
+      padding: spacing.md,
     },
     error: {
       fontSize: 13,

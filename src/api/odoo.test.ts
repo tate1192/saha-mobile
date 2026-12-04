@@ -30,7 +30,19 @@ describe('apiBase', () => {
   it('uses the same-origin proxy on web when enabled', () => {
     process.env.EXPO_PUBLIC_ODOO_PROXY = 'true';
     vi.stubGlobal('window', { location: { href: 'https://mobil.truncservis.com/' } });
-    expect(apiBase('truncservis.com')).toBe('/odoo');
+    expect(apiBase('truncservis.com')).toBe('/api/odoo/truncservis.com');
+  });
+
+  it('carries the typed host into the proxy path', () => {
+    process.env.EXPO_PUBLIC_ODOO_PROXY = 'true';
+    vi.stubGlobal('window', { location: { href: 'https://mobil.truncservis.com/' } });
+    expect(apiBase('https://test.uzmantem.com/')).toBe('/api/odoo/test.uzmantem.com');
+  });
+
+  it('falls back to the legacy proxy when no host is typed', () => {
+    process.env.EXPO_PUBLIC_ODOO_PROXY = 'true';
+    vi.stubGlobal('window', { location: { href: 'https://mobil.truncservis.com/' } });
+    expect(apiBase('')).toBe('/odoo');
   });
 });
 
@@ -61,7 +73,9 @@ describe('listDatabases', () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ error: { data: { message: 'Access Denied' } } }),
     );
-    await expect(listDatabases('truncservis.com')).rejects.toThrow('E-posta veya şifre hatalı.');
+    await expect(listDatabases('truncservis.com')).rejects.toThrow(
+      'Sunucuda veritabanı listesi kapalı; adı elle yazabilirsin.',
+    );
   });
 });
 
